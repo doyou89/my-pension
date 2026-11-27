@@ -1,0 +1,49 @@
+{# U3 공통 부품 (frontend-components.md 2절) #}
+
+{% macro u3_help(topic, testid) -%}
+<span class="help">
+  <button type="button" class="help-btn" aria-describedby="tip-{{ testid }}" aria-label="도움말"
+          data-testid="{{ testid }}-help-button">?</button>
+  <span role="tooltip" id="tip-{{ testid }}" class="help-tip" data-testid="{{ testid }}-help-text">{{ u3_help_texts[topic] }}</span>
+</span>
+{%- endmacro %}
+
+{% macro catalog_banner(catalog, catalog_estimate, catalog_empty_text, estimate_text) -%}
+<div data-testid="catalog-status-text">
+  {% if catalog.is_empty %}
+  <p class="alert alert-error" role="alert"><span class="icon" aria-hidden="true">⚠</span> {{ catalog_empty_text }}
+    — <a href="/settings">설정 화면에서 종목 목록 갱신</a></p>
+  {% else %}
+  {% if catalog.is_stale %}
+  <p class="alert"><span class="icon" aria-hidden="true">⚠</span> 종목 목록이 {{ catalog.age_days }}일 전 기준입니다</p>
+  {% endif %}
+  {% if catalog_estimate %}
+  <p class="muted"><span class="icon" aria-hidden="true">ⓘ</span> {{ estimate_text }}</p>
+  {% endif %}
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro violation_items(violations, testid) -%}
+{% if violations %}
+<ul class="violations" data-testid="{{ testid }}">
+  {% for v in violations %}
+  <li class="sev-{{ v.severity.value|lower }}" data-rule="{{ v.rule }}">
+    <span class="icon" aria-hidden="true">{% if v.severity.value == "BLOCK" %}⛔{% else %}⚠{% endif %}</span>
+    <span class="sr-only">{% if v.severity.value == "BLOCK" %}확정 불가:{% else %}조건 미충족:{% endif %}</span>
+    {{ v.message }}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{% macro comparison_note(comparison) -%}
+{% if comparison is none %}
+<p class="muted" data-testid="comparison-empty-text">잔고가 없어 현재 보유와 비교할 수 없습니다</p>
+{% elif comparison.excluded_deposit_amount %}
+<p class="muted" data-testid="comparison-base-text">정기예금 {{ comparison.excluded_deposit_amount|won }} 제외 기준 (스냅샷 {{ comparison.snapshot_taken_at|dt }})</p>
+{% else %}
+<p class="muted" data-testid="comparison-base-text">현재 보유 기준: 스냅샷 {{ comparison.snapshot_taken_at|dt }}</p>
+{% endif %}
+{%- endmacro %}

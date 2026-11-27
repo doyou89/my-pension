@@ -1,0 +1,1 @@
+<span data-testid="settings-llm-check-result" class="{% if not result.ok %}warn{% endif %}">{% if result.ok %}<span class="icon" aria-hidden="true">✔</span>{% else %}<span class="icon" aria-hidden="true">⚠</span>{% endif %} {{ result.message }}</span>

@@ -1,0 +1,44 @@
+{# 설정 화면의 LLM 카드 내용 (LlmSettingsCard, CR-1) — 제공자 · 모델 고르기 + 연결 확인. 저장하면 이 조각을 다시 그림 #}
+<div id="llm-settings">
+  <p data-testid="settings-llm-status">{{ status.text }} — {{ status.provider_label }} · {{ status.model }}</p>
+  {% if not status.key_set %}<p class="muted">{{ status.hint }}</p>{% endif %}
+
+  <form method="post" action="/settings/llm" hx-post="/settings/llm" hx-target="#llm-settings" hx-swap="outerHTML"
+        data-testid="settings-llm-form">
+    {% for p in llm.providers %}
+    <fieldset class="llm-provider" data-testid="settings-llm-provider-{{ p.key }}">
+      <legend>{{ p.label }}
+        · <span data-testid="settings-llm-key-{{ p.key }}" class="{% if not p.key_set %}warn{% endif %}">{% if p.key_set %}API 키 설정됨{% else %}API 키 없음{% endif %}</span>
+        · <span data-testid="settings-llm-websearch-{{ p.key }}">{{ p.web_search_text }}</span>
+      </legend>
+      <p class="muted">{{ p.notice }}{% if not p.key_set %} — {{ p.key_hint }}{% endif %}</p>
+      {% for m in p.models %}
+      <label class="llm-model">
+        <input type="radio" name="choice" value="{{ p.key }}:{{ m.model }}" {% if p.selected_model == m.model %}checked{% endif %}
+               {% if not llm.editable %}disabled{% endif %} data-testid="settings-llm-model-{{ m.model }}">
+        {{ m.label }} <code>{{ m.model }}</code> <span class="muted">— {{ m.note }} · {{ p.web_search_text }}</span>
+      </label>
+      {% endfor %}
+      <label class="llm-model">
+        <input type="radio" name="choice" value="{{ p.key }}:__custom__" {% if p.custom_selected %}checked{% endif %}
+               {% if not llm.editable %}disabled{% endif %} data-testid="settings-llm-model-custom-{{ p.key }}">
+        다른 모델 (이름 직접 입력)
+        <input type="text" name="custom_{{ p.key }}" value="{{ p.custom_model }}" maxlength="80" size="28" autocomplete="off"
+               aria-label="{{ p.label }} 모델 이름 직접 입력" {% if not llm.editable %}disabled{% endif %}
+               data-testid="settings-llm-model-custom-{{ p.key }}-input">
+        <span class="muted">· {{ p.web_search_text }}</span>
+      </label>
+    </fieldset>
+    {% endfor %}
+    <p>
+      <button type="submit" {% if not llm.editable %}disabled aria-disabled="true"{% endif %} data-testid="settings-llm-save-button">저장</button>
+      {% if llm.message %}<span role="status" data-testid="settings-llm-save-message"><span class="icon" aria-hidden="true">✔</span> {{ llm.message }}</span>{% endif %}
+      {% if llm.error %}<span class="warn" role="alert" data-testid="settings-llm-error"><span class="icon" aria-hidden="true">⚠</span> {{ llm.error }}</span>{% endif %}
+    </p>
+  </form>
+  <p class="muted">고른 제공자 · 모델은 저장하면 바로 적용되어 다음 추천부터 쓰입니다 (앱을 다시 시작하지 않아도 됨). {{ llm.key_note }}.</p>
+
+  <button type="button" hx-post="/settings/llm-check" hx-target="#llm-check-result" hx-swap="innerHTML"
+          data-testid="settings-llm-check-button">연결 확인</button>
+  <span id="llm-check-result" aria-live="polite">{% if status.last_check %}{% with result = status.last_check %}{% include "llm_check.html" %}{% endwith %}{% endif %}</span>
+</div>

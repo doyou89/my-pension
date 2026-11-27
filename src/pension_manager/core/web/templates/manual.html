@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import help, violation_list %}
+{% block title %}잔고 직접 입력{% endblock %}
+{% block content %}
+<h1>잔고 입력</h1>
+<p class="tabs"><strong>직접 입력</strong> · <a href="/snapshot/csv" data-testid="manual-to-csv-link">CSV 업로드</a>
+  {% if collect_enabled %}· <button type="button" class="button small" hx-post="/collect" hx-target="#job-panel" hx-swap="innerHTML" data-testid="collect-start-button">잔고 수집</button>{% endif %}</p>
+
+{{ violation_list(violations, "manual") }}
+
+<form method="post" action="/snapshot/manual" data-testid="manual-entry-form">
+  <div class="table-wrap">
+  <table class="edit-table">
+    <thead>
+      <tr>
+        <th scope="col">종목코드</th><th scope="col">종목명</th><th scope="col">종류</th><th scope="col">수량</th>
+        <th scope="col">평균 매입가</th><th scope="col">현재가</th>
+        <th scope="col">평가금액 {{ help("EVAL_OVERRIDE", "eval-override") }}</th><th scope="col">매입금액</th><th scope="col"><span class="sr-only">삭제</span></th>
+      </tr>
+    </thead>
+    <tbody id="holding-rows">
+      {% for row in rows %}
+        {% set bad = row.row_no in bad_rows %}
+        {% include "manual_row.html" %}
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p>
+    <button type="button" class="button-secondary" data-testid="manual-entry-add-row-button"
+            hx-get="/snapshot/manual/row" hx-target="#holding-rows" hx-swap="beforeend"
+            hx-vals='js:{n: document.querySelectorAll("#holding-rows tr").length + 1}'>행 추가</button>
+  </p>
+  <p>
+    <label for="cash">예수금 (원)</label>
+    <input id="cash" name="cash" inputmode="numeric" value="{{ cash }}" required
+           {% if cash_error %}aria-invalid="true"{% endif %} data-testid="manual-entry-cash-input">
+    {{ help("CASH_EQUIV", "cash-equiv") }}
+  </p>
+  <p><button type="submit" data-testid="manual-entry-save-button">저장</button></p>
+</form>
+{% endblock %}

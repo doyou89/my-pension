@@ -1,0 +1,20 @@
+{% from "u3_macros.html" import violation_items, comparison_note %}
+<div id="draft-check" data-testid="draft-check">
+  <p>합계 <strong data-testid="draft-total-value" class="{% if check.total_pct is none or check.total_pct != 100 %}warn{% endif %}">{% if check.total_pct is none %}-{% else %}{{ check.total_pct|pct100 }}{% endif %}</strong>
+    · 위험자산 <strong data-testid="draft-risk-value" class="{% if check.risk_pct is not none and check.risk_pct > 70 %}warn{% endif %}">{% if check.risk_pct is none %}-{% else %}{{ check.risk_pct|pct100 }}{% endif %}</strong> (한도 70%)
+    {% if draft.target_risk_pct is not none %}· 추천 조건의 목표 {{ draft.target_risk_pct|pct100 }}{% endif %}</p>
+  {{ violation_items(check.violations, "draft-violation-list") }}
+  {{ comparison_note(comparison) }}
+  {% if comparison %}
+  <table class="small" data-testid="draft-comparison">
+    <thead><tr><th scope="col">종목</th><th scope="col" class="num">현재</th><th scope="col" class="num">목표</th><th scope="col" class="num">차이</th></tr></thead>
+    <tbody>
+      {% for c in comparison.rows %}<tr><td>{{ c.name }}</td><td class="num">{{ c.current_ratio|pct }}</td><td class="num">{{ c.target_ratio|pct }}</td><td class="num">{{ c.diff_ratio|pp }}</td></tr>{% endfor %}
+      <tr><td>현금</td><td class="num">{{ comparison.cash_row.current_ratio|pct }}</td><td class="num">{{ comparison.cash_row.target_ratio|pct }}</td><td class="num">{{ comparison.cash_row.diff_ratio|pp }}</td></tr>
+    </tbody>
+  </table>
+  {% endif %}
+  <button type="submit" formaction="/portfolio/confirm" formmethod="post" data-testid="portfolio-confirm-button"
+          {% if not check.can_confirm %}disabled aria-disabled="true"{% endif %}>확정</button>
+  {% if not check.can_confirm %}<span class="muted">위반을 고치면 확정할 수 있습니다</span>{% endif %}
+</div>

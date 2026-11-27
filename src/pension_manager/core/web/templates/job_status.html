@@ -1,0 +1,16 @@
+{% if job.kind.value == "COLLECT" and collect_view is defined %}{% include "collect_status.html" %}{% else %}
+{% set link = job_links.get(job.kind.value) %}
+<div class="job-status job-{{ job.status.value|lower }}" data-testid="job-status-{{ job.id }}"
+     {% if not job.status.finished %}hx-get="/jobs/{{ job.id }}" hx-trigger="load delay:1.5s" hx-swap="outerHTML"{% endif %}
+     {% if job.status.finished and link and link[1] %}data-auto-redirect="{{ link[0].format(id=job.id) }}"{% endif %}>
+  {% if job.status.value == "RUNNING" %}<span class="spinner" aria-hidden="true"></span>{% endif %}
+  <span data-testid="job-status-message">{{ job.stage_message }}</span>
+  {% if job.error_message and job.status.value != "DONE" %}<span class="warn"><span class="icon" aria-hidden="true">⚠</span> {{ job.error_message }}</span>{% endif %}
+  {% if not job.status.finished %}
+  <button type="button" class="button-secondary small" hx-post="/jobs/{{ job.id }}/cancel" hx-target="closest .job-status"
+          hx-swap="outerHTML" data-testid="job-cancel-button">취소</button>
+  {% elif link %}
+  <a href="{{ link[0].format(id=job.id) }}" data-testid="job-result-link">결과 보기</a>
+  {% endif %}
+</div>
+{% endif %}

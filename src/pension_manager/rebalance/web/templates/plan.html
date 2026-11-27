@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}매매 계획{% endblock %}
+{% block content %}
+<h1>매매 계획</h1>
+<div class="plan-notices">
+  <p class="alert" data-testid="plan-order-notice"><span class="icon" aria-hidden="true">ⓘ</span> 주문은 삼성증권에서 직접 하세요</p>
+  <p class="muted" data-testid="plan-fee-notice">수수료 · 세금 · 보수 제외, 참고용</p>
+</div>
+
+{% if unavailable %}
+<section class="card card-warn" data-testid="plan-unavailable">
+  <p data-testid="plan-unavailable-text"><span class="icon" aria-hidden="true">⚠</span> {{ result.message }}</p>
+  <div class="actions no-print">
+    {% if result.reason.value == "NO_TARGET" %}
+    <a class="button" href="/recommend" data-testid="plan-recommend-button">포트폴리오 추천</a>
+    <a class="button button-secondary" href="/portfolio/edit?manual=1" data-testid="plan-manual-button">직접 입력</a>
+    {% elif result.reason.value == "NO_SNAPSHOT" %}
+    <a class="button" href="/snapshot/manual" data-testid="plan-snapshot-button">잔고 입력</a>
+    <a class="button button-secondary" href="/snapshot/csv">CSV 업로드</a>
+    {% else %}
+    <a class="button" href="/portfolio">목표 포트폴리오</a>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+<section class="card" data-testid="plan-basis">
+  <p data-testid="plan-basis-text">가격 기준: {{ result.snapshot_taken_at|dt }} 잔고
+    {% if result.target_confirmed_at %}· 목표: <a href="/portfolio">{{ result.target_confirmed_at|dt }} 확정 포트폴리오</a>{% endif %}
+    <span class="no-print">· <a href="javascript:window.print()" data-testid="plan-print-link">인쇄</a></span></p>
+  {% for w in result.warnings if w.code.value in ("STALE_SNAPSHOT", "SNAPSHOT_BEFORE_TARGET") %}
+  <p class="warn" data-testid="plan-warning-{{ w.code.value }}"><span class="icon" aria-hidden="true">⚠</span> {{ w.message }}</p>
+  {% endfor %}
+</section>
+{% include "plan_table.html" %}
+{% endif %}
+{% endblock %}

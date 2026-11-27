@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}퇴직연금 관리{% endblock %} · pension_manager</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="topbar">
+    <span class="brand">퇴직연금 (DC) 관리</span>
+    <nav aria-label="주 메뉴">
+      <ul class="nav">
+        {% for item in nav_items %}
+          {% if item.enabled %}
+            <li><a href="{{ item.href }}" data-testid="nav-{{ item.key }}-link"
+                   {% if active == item.key %}aria-current="page"{% endif %}>{{ item.label }}</a></li>
+          {% else %}
+            <li><span class="nav-disabled" aria-disabled="true" title="준비 중" data-testid="nav-{{ item.key }}-link">{{ item.label }}</span></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+  </header>
+  <div id="job-panel" aria-live="polite">{% block job_panel %}{% endblock %}</div>
+  <main id="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">로컬 전용 (127.0.0.1) · 계산 결과는 참고용입니다</footer>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DB 파일 손상 · pension_manager</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main id="main">
+  <h1>DB 파일이 손상되었습니다</h1>
+  <p class="alert alert-error" role="alert" data-testid="db-corrupt-message"><span class="icon" aria-hidden="true">⚠</span>
+    데이터 파일 (<code>data/pension.db</code>) 을 읽을 수 없어 앱을 시작하지 않았습니다. 자동 백업도 하지 않았습니다.</p>
+  <p data-testid="db-corrupt-latest-backup">최근 백업: {{ latest_backup or "없음" }}</p>
+  <p>README 의 "백업에서 복구하기" 절차를 따라 <code>data/backup/</code> 의 백업 파일로 되돌린 뒤 앱을 다시 실행해 주세요.</p>
+</main>
+</body>
+</html>

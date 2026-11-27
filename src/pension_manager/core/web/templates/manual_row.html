@@ -1,0 +1,17 @@
+{% set n = row.row_no %}
+<tr data-testid="manual-row-{{ n }}" {% if bad %}class="row-error" aria-invalid="true"{% endif %}>
+  <td><input name="code" aria-label="{{ n }}행 종목코드" value="{{ row.code }}" data-testid="manual-row-{{ n }}-code-input"></td>
+  <td><input name="name" aria-label="{{ n }}행 종목명" value="{{ row.name }}" data-testid="manual-row-{{ n }}-name-input"></td>
+  <td>
+    <select name="kind" aria-label="{{ n }}행 종류" class="kind-select" data-testid="manual-row-{{ n }}-kind-select">
+      <option value="" {% if not row.kind %}selected{% endif %}>선택</option>
+      {% for k in kind_options %}<option value="{{ k }}" {% if row.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
+    </select>
+  </td>
+  <td><input name="quantity" aria-label="{{ n }}행 수량" inputmode="numeric" value="{{ row.quantity }}" data-testid="manual-row-{{ n }}-quantity-input"></td>
+  <td><input name="avg_price" aria-label="{{ n }}행 평균 매입가" inputmode="numeric" value="{{ row.avg_price }}" data-testid="manual-row-{{ n }}-avg-price-input"></td>
+  <td><input name="price" aria-label="{{ n }}행 현재가" inputmode="numeric" value="{{ row.price }}" data-testid="manual-row-{{ n }}-price-input"></td>
+  <td><input name="eval_amount" aria-label="{{ n }}행 평가금액" inputmode="numeric" value="{{ row.eval_amount }}" class="override-input" data-testid="manual-row-{{ n }}-eval-input"></td>
+  <td><input name="cost_amount" aria-label="{{ n }}행 매입금액" inputmode="numeric" value="{{ row.cost_amount }}" class="override-input" data-testid="manual-row-{{ n }}-cost-input"></td>
+  <td><button type="button" class="button-secondary remove-row" aria-label="{{ n }}행 삭제" data-testid="manual-row-{{ n }}-remove-button">삭제</button></td>
+</tr>

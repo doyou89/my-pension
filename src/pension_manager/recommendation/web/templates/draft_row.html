@@ -1,0 +1,17 @@
+<tr data-testid="draft-row-{{ line.code }}" data-code="{{ line.code }}">
+  <td>{{ line.name }}<input type="hidden" name="code" value="{{ line.code }}"></td>
+  <td>{{ line.code }}</td>
+  <td>{{ line.kind|kind }}</td>
+  <td><input type="number" name="weight" min="0" max="100" step="0.01" value="{{ line.weight_text }}" class="num-input"
+             aria-label="{{ line.name }} 목표 비중 (%)" data-testid="draft-weight-{{ line.code }}-input"></td>
+  <td><select name="asset_class_id" class="class-select" aria-label="{{ line.name }} 자산군" data-testid="draft-class-{{ line.code }}-select">
+      {% for ac in asset_classes %}<option value="{{ ac.id }}" data-default-risk="{{ ac.default_risk.value }}" {% if ac.id == line.asset_class_id %}selected{% endif %}>{{ ac.name }}</option>{% endfor %}
+    </select></td>
+  <td><select name="risk" class="risk-select" aria-label="{{ line.name }} 위험 · 안전" data-testid="draft-risk-{{ line.code }}-select">
+      <option value="RISK" {% if line.risk.value == "RISK" %}selected{% endif %}>위험</option>
+      <option value="SAFE" {% if line.risk.value == "SAFE" %}selected{% endif %}>안전</option>
+    </select></td>
+  <td class="small">{{ line.reason }}</td>
+  <td><button type="button" class="button-secondary small" data-remove-draft-row aria-label="{{ line.name }} 줄 삭제"
+              data-testid="draft-remove-{{ line.code }}-button">삭제</button></td>
+</tr>

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "u3_macros.html" import violation_items, comparison_note %}
+{% block title %}추천 결과{% endblock %}
+{% block content %}
+{% set r = view.record %}
+<h1>추천 결과</h1>
+<p class="alert" data-testid="recommend-disclaimer"><span class="icon" aria-hidden="true">ⓘ</span> {{ disclaimer }}</p>
+
+<section class="card" data-testid="recommend-summary">
+  <p>요청 {{ r.requested_at|dt }} · {{ view.provider_label }} · {{ r.model }} · 목표 위험자산 {{ r.request.target_risk_pct|pct100 }} ·
+    {% if r.status.value == "PASSED" %}<strong data-testid="recommend-status">규칙 통과 (시도 {{ r.final_attempt }}/3)</strong>
+    {% elif r.status.value == "VIOLATIONS" %}<strong class="warn" data-testid="recommend-status">3번 시도 후에도 위반이 남음 (시도 {{ r.final_attempt }} 표시)</strong>
+    {% elif r.status.value == "CANCELLED" %}<strong data-testid="recommend-status">취소됨</strong>
+    {% else %}<strong class="warn" data-testid="recommend-status">실패</strong>{% endif %}
+  </p>
+  {% if r.last_was_format_error %}<p class="warn">마지막 응답은 형식 오류라 그 전 시도를 보여 줍니다</p>{% endif %}
+  {% if view.attempt and view.attempt.draft and view.attempt.draft.adjustments %}
+  <ul class="muted" data-testid="recommend-adjustments">{% for a in view.attempt.draft.adjustments %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+{% if view.failure_text %}
+<section class="card card-warn" data-testid="recommend-fallback">
+  <p data-testid="recommend-fallback-text"><span class="icon" aria-hidden="true">⚠</span> {{ view.failure_text }}</p>
+  {% if view.fallback_text %}
+  <p>{{ view.fallback_text }} — <a href="/plan" data-testid="recommend-fallback-link">매매 계획 보기</a> · <a href="/portfolio">목표 포트폴리오</a></p>
+  {% else %}
+  <p><a class="button" href="/portfolio/edit?manual=1" data-testid="recommend-manual-entry-button">직접 입력</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if view.attempt and view.attempt.draft %}
+{% set d = view.attempt.draft %}
+{% if view.general_violations or view.attempt.violations %}
+<section>
+  <h2>규칙 위반</h2>
+  {{ violation_items(view.attempt.violations, "recommend-violation-list") }}
+</section>
+{% endif %}
+
+<section>
+  <h2>추천안</h2>
+  {{ comparison_note(view.comparison) }}
+  <div class="table-wrap">
+  <table data-testid="recommend-table">
+    <thead><tr><th scope="col">종목명</th><th scope="col">종목코드</th><th scope="col" class="num">목표 비중</th><th scope="col">구분</th>
+      <th scope="col">추천 이유</th><th scope="col" class="num">현재 비중</th><th scope="col" class="num">차이</th></tr></thead>
+    <tbody>
+      {% for row in view.rows %}{% set ln = row.line %}
+      <tr data-testid="recommend-row-{{ ln.code }}" class="{% if row.severity == 'BLOCK' %}row-error{% elif row.severity == 'CONDITION' %}row-warn{% endif %}">
+        <td>{{ ln.name }}{% for v in row.violations %}<br><span class="{% if v.severity.value == 'BLOCK' %}field-error{% else %}warn{% endif %}"><span class="icon" aria-hidden="true">⚠</span> {{ v.message }}</span>{% endfor %}</td>
+        <td>{{ ln.code }}</td>
+        <td class="num" data-testid="recommend-weight-{{ ln.code }}">{{ ln.weight_pct|pct100 }}</td>
+        <td data-testid="recommend-risk-{{ ln.code }}">{{ ln.risk|risk }} · {{ ln.asset_class }}
+          {% if ln.risk_mismatch %}<span class="badge" data-testid="recommend-risk-mismatch-{{ ln.code }}">구분 다름 (AI: {{ ln.llm_risk|risk }})</span>{% endif %}</td>
+        <td>{{ ln.reason }}</td>
+        <td class="num" data-testid="recommend-current-{{ ln.code }}">{{ row.current_ratio|pct }}</td>
+        <td class="num" data-testid="recommend-diff-{{ ln.code }}">{{ row.diff_ratio|pp }}</td>
+      </tr>
+      {% endfor %}
+      {% set codes = d.lines|map(attribute='code')|list %}
+      {% if view.comparison %}{% for c in view.comparison.rows if c.code not in codes %}
+      <tr data-testid="recommend-row-{{ c.code }}" class="muted"><td>{{ c.name }} (보유만)</td><td>{{ c.code }}</td><td class="num">0.00%</td><td>-</td><td>-</td>
+        <td class="num">{{ c.current_ratio|pct }}</td><td class="num">{{ c.diff_ratio|pp }}</td></tr>
+      {% endfor %}{% endif %}
+      <tr data-testid="recommend-cash-row"><td>현금</td><td>-</td><td class="num">{{ d.cash_weight_pct|pct100 }}</td><td>안전</td><td>-</td>
+        <td class="num">{% if view.comparison %}{{ view.comparison.cash_row.current_ratio|pct }}{% else %}-{% endif %}</td>
+        <td class="num">{% if view.comparison %}{{ view.comparison.cash_row.diff_ratio|pp }}{% else %}-{% endif %}</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>전략 요약</h2>
+  <p data-testid="recommend-strategy-text">{{ d.strategy_summary }}</p>
+  <p data-testid="recommend-evidence-text">{{ view.evidence }}</p>
+  {% if view.show_web_sources %}
+  {% if view.sources %}
+  <ul data-testid="recommend-sources">
+    {% for s in view.sources %}<li><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" data-testid="recommend-source-link-{{ loop.index }}">{{ s.title }}</a> <span class="muted">{{ s.url }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="warn" data-testid="recommend-no-sources"><span class="icon" aria-hidden="true">⚠</span> {{ no_sources_text }}</p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+<p class="muted" data-testid="recommend-usage">토큰 입력 {{ view.usage.input_tokens|number }} · 출력 {{ view.usage.output_tokens|number }} · 이번 추천 요청 {{ view.usage.requests }}회 · 오늘 요청 {{ view.today_requests }}회{% if view.cost_text %} · 예상 비용 <span data-testid="recommend-cost">{{ view.cost_text }}</span>{% endif %}</p>
+
+<div class="actions">
+  {% if view.can_edit %}<a class="button" href="/portfolio/edit?from={{ r.id }}" data-testid="recommend-edit-button">이 안으로 편집 · 확정</a>{% endif %}
+  {% if view.has_block %}<span class="warn">빨간 위반을 편집 화면에서 고친 뒤 확정할 수 있습니다</span>{% endif %}
+  <a class="button button-secondary" href="/recommend">추천 화면으로</a>
+</div>
+{% endblock %}

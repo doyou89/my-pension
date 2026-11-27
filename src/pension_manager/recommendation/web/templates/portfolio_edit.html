@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "u3_macros.html" import catalog_banner %}
+{% block title %}목표 포트폴리오 편집{% endblock %}
+{% block head %}<script src="/static/rec/draft.js" defer></script>{% endblock %}
+{% block content %}
+<h1>목표 포트폴리오 편집 {% if draft.origin.value == "RECOMMEND" %}<span class="badge">추천 #{{ draft.record_id }}</span>{% else %}<span class="badge">직접 입력</span>{% endif %}</h1>
+<p class="alert" data-testid="recommend-disclaimer"><span class="icon" aria-hidden="true">ⓘ</span> {{ disclaimer }}</p>
+{{ catalog_banner(catalog, catalog_estimate, catalog_empty_text, estimate_text) }}
+<p class="muted">목표 비중 100% 는 정기예금을 뺀 운용 부분 (ETF · 국채 · 현금) 기준입니다. 확정할 때는 합계 100% · 위험자산 70% 이하만 검사합니다.</p>
+
+<form id="draft-form" method="post" action="/portfolio/confirm" data-confirm-leave
+      hx-post="/portfolio/draft/recheck" hx-trigger="change, input delay:500ms, draft-changed" hx-target="#draft-check" hx-swap="outerHTML">
+  <input type="hidden" name="origin" value="{{ draft.origin.value }}">
+  <input type="hidden" name="record_id" value="{{ draft.record_id or '' }}">
+  <div class="table-wrap">
+  <table data-testid="draft-table">
+    <thead><tr><th scope="col">종목명</th><th scope="col">종목코드</th><th scope="col">종류</th><th scope="col">목표 비중 (%)</th>
+      <th scope="col">자산군</th><th scope="col">위험 · 안전</th><th scope="col">추천 이유</th><th scope="col"></th></tr></thead>
+    <tbody id="draft-rows">
+      {% for line in draft.lines %}{% include "draft_row.html" %}{% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3">현금</td>
+      <td><input type="number" name="cash" min="0" max="100" step="0.01" value="{{ draft.cash_text }}" class="num-input"
+                 aria-label="현금 목표 비중 (%)" data-testid="draft-cash-input"></td><td colspan="4"></td></tr></tfoot>
+  </table>
+  </div>
+
+  <section class="card">
+    <label>종목 추가 (매수 가능 종목 검색)
+      <input type="search" name="q" autocomplete="off" placeholder="종목코드 또는 종목명" data-testid="instrument-search-input"
+             hx-get="/instruments/search" hx-trigger="input changed delay:300ms" hx-target="#search-results" hx-swap="innerHTML"
+             hx-params="q" {% if catalog.is_empty %}disabled{% endif %}>
+    </label>
+    <div id="search-results" aria-live="polite"></div>
+  </section>
+
+  {% include "draft_check.html" %}
+</form>
+
+{% if draft.strategy_summary %}<section><h2>전략 요약 (추천)</h2><p>{{ draft.strategy_summary }}</p>
+  {% if draft.sources %}<ul>{% for s in draft.sources %}<li><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.title }}</a></li>{% endfor %}</ul>{% endif %}
+</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{# 잔고 수집 작업의 상태 조각 (CollectStatusPanel) — U1 job_status.html 이 COLLECT 작업일 때 넣음 #}
+{% set v = collect_view(job) %}
+<div class="job-status job-{{ job.status.value|lower }} collect-status" data-testid="job-status-{{ job.id }}"
+     {% if v.phase in ("login", "progress") %}hx-get="/jobs/{{ job.id }}" hx-trigger="load delay:1.5s" hx-swap="outerHTML"{% endif %}
+     {% if v.phase == "done" %}data-auto-redirect="/?collected={{ job.id }}"{% endif %}>
+  {% if v.phase == "login" %}
+    <span class="spinner" aria-hidden="true"></span>
+    <span data-testid="collect-status-message">{{ job.stage_message }}</span>
+    <span class="muted" data-testid="collect-login-remaining">(남은 시간 약 {{ v.remaining_min }}분)</span>
+    <button type="button" class="button small" hx-post="/collect/{{ job.id }}/logged-in" hx-target="closest .job-status"
+            hx-swap="outerHTML" data-testid="collect-login-done-button">로그인 완료</button>
+    <button type="button" class="button-secondary small" hx-post="/jobs/{{ job.id }}/cancel" hx-target="closest .job-status"
+            hx-swap="outerHTML" data-testid="collect-cancel-button">취소</button>
+    <span class="muted small">아이디 · 비밀번호는 브라우저 창에만 입력하세요. 이 앱은 로그인 정보를 받지 않습니다.</span>
+  {% elif v.phase == "progress" %}
+    <span class="spinner" aria-hidden="true"></span>
+    <span data-testid="collect-status-message">{{ job.stage_message }}</span>
+    <button type="button" class="button-secondary small" hx-post="/jobs/{{ job.id }}/cancel" hx-target="closest .job-status"
+            hx-swap="outerHTML" data-testid="collect-cancel-button">취소</button>
+  {% elif v.phase == "done" %}
+    <span data-testid="collect-status-message">잔고를 수집했습니다. 현황으로 이동합니다…</span>
+    <a href="/?collected={{ job.id }}" data-testid="job-result-link">현황 보기</a>
+  {% else %}
+    <span class="warn" role="alert" data-testid="collect-failure-text"><span class="icon" aria-hidden="true">⚠</span> {{ v.failure_text }}</span>
+    <span class="muted small">저장된 잔고는 바뀌지 않았습니다.</span>
+    <a class="button small" href="/snapshot/manual" data-testid="collect-manual-link">직접 입력</a>
+    <a class="button small" href="/snapshot/csv" data-testid="collect-csv-link">CSV 업로드</a>
+  {% endif %}
+</div>

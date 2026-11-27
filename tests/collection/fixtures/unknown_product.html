@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>계좌잔고 (견본 — 값은 지어낸 것)</title></head>
+<body>
+<ul class="util"><li><a href="javascript:void(0);" class="logout">로그아웃</a></li></ul>
+<form id="frm1"><input type="hidden" id="AcctNo" name="AcctNo" value=""></form>
+<form id="frm2"><input type="hidden" id="AcctNo" name="AcctNo" value=""></form>
+<table class="tbl1"><caption>계좌잔고 조회</caption><tbody><tr><th scope="row">계좌번호</th><td>
+<select id="AcctNo" name="AcctNo" title="계좌번호 선택" style="display: none;"><option value="v0">…-01 [퇴직연금(DC)] 홍길동</option><option value="v1">…-02 [종합] 홍길동</option></select>
+<button type="button" class="btnLarge gray" id="doSearch">조회</button></td></tr></tbody></table>
+<table id="balanceListTop"><caption>현금잔고상세 금액 현황 상세</caption>
+<thead><tr><th scope="col">통화</th><th scope="col">현금잔고</th><th scope="col">증거금</th><th scope="col">출금가능</th></tr></thead>
+<tbody><tr><td colspan="4">조회할 내용이 없습니다.</td></tr></tbody></table>
+<ul class="tab"><li id="tab1" class="off"><a href="javascript:void(0);">전체</a></li>
+<li id="tab10" class="on"><a href="javascript:void(0);" title="현재탭">퇴직연금</a></li></ul>
+<div class="tabCon" id="areaTab10">
+<table class="tbl_row taR"><caption>퇴직연금 계좌잔고 요약</caption><tbody>
+<tr><th scope="row">현금성자산</th><td>300,000원</td><th scope="row">매수예약금액</th><td>0원</td><th scope="row">출금예정금액</th><td>0원</td></tr>
+<tr><th scope="row">운용관리수수료</th><td>0원</td><th scope="row">자산관리 수수료</th><td>0원</td><th scope="row">총 평가금액</th><td>54,690,000원</td></tr>
+<tr><th scope="row">공시수익률(누적)</th><td>1.00%</td><th scope="row">연환산수익률</th><td>1.00%</td><td>1.00%</td></tr>
+</tbody></table>
+<table id="balanceListTb10"><caption>퇴직연금 잔고내역 상세</caption>
+<thead><tr><th scope="col">계정명</th><th scope="col">상품명</th><th scope="col">수량</th><th scope="col">매입원금(원)</th><th scope="col">평가금액</th><th scope="col">단순수익률</th><th scope="col">상품제공기관</th><th scope="col">설정일</th><th scope="col">기간수익률</th></tr><tr><th scope="col">평가손익</th><th scope="col">연환산수익률</th><th scope="col">자산관리기관</th><th scope="col">1개월</th><th scope="col">3개월</th><th scope="col">6개월</th><th scope="col">9개월</th><th scope="col">1년</th></tr></thead>
+<tbody><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">가나은행 퇴직플랜정기예금(1년_DC) (100001 )</td><td rowspan="2">5,000,000</td><td rowspan="2">5,000,000</td><td>5,100,000</td><td>2.00%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>100,000</td><td>1.00%</td><td>견본증권</td></tr><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">다라증권금융 퇴직연금 정기예금 DC(2년) (100002 )</td><td rowspan="2">8,000,000</td><td rowspan="2">8,000,000</td><td>8,240,000</td><td>3.00%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>240,000</td><td>1.00%</td><td>견본증권</td></tr><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">국고01234-5001(20-1) (KR1035010A12 )</td><td rowspan="2">10,000,000</td><td rowspan="2">9,000,000</td><td>8,500,000</td><td>-5.56%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>-500,000</td><td>1.00%</td><td>견본증권</td></tr><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">견본 미국주식ETF (A111110 )</td><td rowspan="2">1,000</td><td rowspan="2">20,000,000</td><td>21,000,000</td><td>5.00%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>1,000,000</td><td>1.00%</td><td>견본증권</td></tr><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">견본 금현물ETF (A222220 )</td><td rowspan="2">300</td><td rowspan="2">7,000,100</td><td>6,300,000</td><td>-10.00%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>-700,100</td><td>1.00%</td><td>견본증권</td></tr><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">견본 글로벌펀드 (K55101B1234 )</td><td rowspan="2">500</td><td rowspan="2">5,000,000</td><td>5,250,000</td><td>5.00%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>250,000</td><td>1.00%</td><td>견본증권</td></tr><tr><td rowspan="2">퇴직연금001</td><td rowspan="2">현금성자산(견본증권) (A00001 )</td><td rowspan="2">300,000</td><td rowspan="2">300,000</td><td>300,000</td><td>0.00%</td><td>견본기관</td><td rowspan="2"></td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td><td rowspan="2">0.10%</td></tr><tr><td>0</td><td>1.00%</td><td>견본증권</td></tr></tbody></table>
+</div>
+</body></html>

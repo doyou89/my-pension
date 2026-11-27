@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "u3_macros.html" import catalog_banner %}
+{% block title %}설정{% endblock %}
+{% block content %}
+<h1>설정</h1>
+
+<section class="card" data-testid="settings-llm-card">
+  <h2>LLM (포트폴리오 추천)</h2>
+  {% include "llm_settings.html" %}
+</section>
+
+<section class="card" data-testid="settings-catalog-card">
+  <h2>종목 목록 (공공데이터포털)</h2>
+  <p data-testid="settings-catalog-key-status">인증키: {% if catalog_key_set %}설정됨{% else %}<span class="warn">{{ catalog_key_text }}</span>{% endif %}</p>
+  {% if not catalog_key_set %}<p class="muted">{{ catalog_key_hint }}</p>{% endif %}
+  {{ catalog_banner(catalog, catalog_estimate, catalog_empty_text, estimate_text) }}
+  <p>마지막 갱신 <span data-testid="settings-catalog-refreshed-at">{{ catalog.meta.listed_refreshed_at|dt }}</span>
+    · ETF {{ catalog.etf_count }}개 · 국채 {{ catalog.bond_count }}개 · 매수 가능 {{ catalog.tradable|length }}개
+    · 종가 기준일 {% if catalog.price_date %}{{ catalog.price_date.isoformat() }}{% else %}-{% endif %}
+    · 매수 가능 목록 <span data-testid="settings-catalog-source">{% if catalog.meta.tradable_source.value == "BROKER" %}삼성증권 화면{% else %}규칙 추정{% endif %}</span></p>
+  <button type="button" hx-post="/instruments/refresh" hx-target="#catalog-job" hx-swap="innerHTML"
+          data-testid="settings-catalog-refresh-button" {% if not catalog_key_set %}disabled aria-disabled="true"{% endif %}>종목 목록 갱신</button>
+  <div id="catalog-job" aria-live="polite">{% if catalog_job %}{% with job = catalog_job %}{% include "job_status.html" %}{% endwith %}{% endif %}</div>
+</section>
+{% endblock %}

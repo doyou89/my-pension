@@ -1,0 +1,33 @@
+{% set eff = row.effective %}
+<tr id="cls-{{ row.code }}" data-testid="classification-row-{{ row.code }}">
+  <th scope="row">{{ row.name }}{% if not row.held_now %} <span class="muted">(현재 미보유)</span>{% endif %}</th>
+  <td>{{ row.code }}</td>
+  <td>{{ row.kind|kind }}</td>
+  <td>
+    <select name="asset_class_id" form="cls-form-{{ row.code }}" class="class-select" aria-label="{{ row.name }} 자산군"
+            data-testid="classification-row-{{ row.code }}-class-select">
+      {% for ac in asset_classes %}{% if ac.name != "현금" %}
+      <option value="{{ ac.id }}" data-default-risk="{{ ac.default_risk.value }}" {% if ac.id == eff.asset_class.id %}selected{% endif %}>{{ ac.name }}</option>
+      {% endif %}{% endfor %}
+    </select>
+  </td>
+  <td>
+    <select name="risk" form="cls-form-{{ row.code }}" class="risk-select" aria-label="{{ row.name }} 위험/안전"
+            data-testid="classification-row-{{ row.code }}-risk-select">
+      <option value="RISK" {% if eff.risk.value == "RISK" %}selected{% endif %}>위험</option>
+      <option value="SAFE" {% if eff.risk.value == "SAFE" %}selected{% endif %}>안전</option>
+    </select>
+  </td>
+  <td data-testid="classification-row-{{ row.code }}-status">{% if eff.is_default %}기본값{% else %}저장됨{% endif %}
+    {% for v in row_violations %}<span class="warn" role="alert"><span class="icon" aria-hidden="true">⚠</span> {{ v.message }}</span>{% endfor %}</td>
+  <td>
+    <form id="cls-form-{{ row.code }}" method="post" action="/classifications/{{ row.code }}" class="inline"
+          hx-post="/classifications/{{ row.code }}" hx-target="#cls-{{ row.code }}" hx-swap="outerHTML">
+      <button type="submit" class="small" data-testid="classification-row-{{ row.code }}-save-button">저장</button>
+    </form>
+    <form method="post" action="/classifications/{{ row.code }}/reset" class="inline"
+          hx-post="/classifications/{{ row.code }}/reset" hx-target="#cls-{{ row.code }}" hx-swap="outerHTML">
+      <button type="submit" class="button-secondary small" data-testid="classification-row-{{ row.code }}-reset-button">기본값으로</button>
+    </form>
+  </td>
+</tr>

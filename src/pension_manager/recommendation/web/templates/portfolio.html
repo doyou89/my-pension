@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "u3_macros.html" import comparison_note %}
+{% block title %}목표 포트폴리오{% endblock %}
+{% block content %}
+<h1>목표 포트폴리오</h1>
+
+{% if portfolio is none %}
+<section class="empty">
+  <p data-testid="portfolio-empty-text">확정한 목표 포트폴리오가 없습니다</p>
+  <div class="actions">
+    <a class="button" href="/recommend">포트폴리오 추천</a>
+    <a class="button button-secondary" href="/portfolio/edit?manual=1" data-testid="recommend-manual-entry-button">직접 입력</a>
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <p>{% if is_current %}<strong>현재 기준</strong>{% else %}<strong>이력 (읽기 전용)</strong> — <a href="/portfolio">현재 기준 보기</a>{% endif %}
+    · 확정 <span data-testid="portfolio-confirmed-at">{{ portfolio.confirmed_at|dt }}</span>
+    · <span class="badge" data-testid="portfolio-origin-badge">{% if portfolio.origin.value == "RECOMMEND" %}추천{% else %}직접 입력{% endif %}</span>
+    {% if portfolio.target_risk_pct is not none %}· 추천 조건의 목표 위험자산 {{ portfolio.target_risk_pct|pct100 }}{% endif %}</p>
+</section>
+{{ comparison_note(comparison) }}
+<div class="table-wrap">
+<table data-testid="portfolio-table">
+  <thead><tr><th scope="col">종목명</th><th scope="col">종목코드</th><th scope="col" class="num">목표 비중</th><th scope="col">구분</th>
+    <th scope="col">추천 이유</th><th scope="col" class="num">현재 비중</th><th scope="col" class="num">차이</th></tr></thead>
+  <tbody>
+    {% for ln in portfolio.lines %}{% set c = comparison.row(ln.code) if comparison else none %}
+    <tr data-testid="portfolio-row-{{ ln.code }}">
+      <td>{{ ln.name }}</td><td>{{ ln.code }}</td><td class="num">{{ ln.weight_pct|pct100 }}</td>
+      <td>{{ ln.risk|risk }} · {{ ln.asset_class }}</td><td class="small">{{ ln.reason }}</td>
+      <td class="num">{% if c %}{{ c.current_ratio|pct }}{% else %}-{% endif %}</td>
+      <td class="num">{% if c %}{{ c.diff_ratio|pp }}{% else %}-{% endif %}</td>
+    </tr>
+    {% endfor %}
+    <tr data-testid="portfolio-cash-row"><td>현금</td><td>-</td><td class="num">{{ portfolio.cash_weight_pct|pct100 }}</td><td>안전</td><td>-</td>
+      <td class="num">{% if comparison %}{{ comparison.cash_row.current_ratio|pct }}{% else %}-{% endif %}</td>
+      <td class="num">{% if comparison %}{{ comparison.cash_row.diff_ratio|pp }}{% else %}-{% endif %}</td></tr>
+  </tbody>
+</table>
+</div>
+{% if portfolio.strategy_summary %}<h2>전략 요약</h2><p>{{ portfolio.strategy_summary }}</p>{% endif %}
+{% if portfolio.price_date %}<p class="muted">근거 데이터: 공공데이터포털 (기준일 {{ portfolio.price_date.isoformat() }})</p>{% endif %}
+{% if portfolio.sources %}<ul>{% for s in portfolio.sources %}<li><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.title }}</a></li>{% endfor %}</ul>{% endif %}
+<div class="actions">
+  {% if is_current %}<a class="button" href="/plan" data-testid="portfolio-plan-link">매매 계획 보기</a>{% endif %}
+  <a class="button button-secondary" href="/portfolio/edit?manual=1">새로 직접 입력</a>
+  <a class="button button-secondary" href="/recommend">새로 추천받기</a>
+</div>
+{% endif %}
+
+{% if history %}
+<section>
+  <h2>확정 이력</h2>
+  <table>
+    <thead><tr><th scope="col">확정 시각</th><th scope="col">출처</th><th scope="col" class="num">종목 수</th><th scope="col" class="num">현금</th><th scope="col"></th></tr></thead>
+    <tbody>
+      {% for p in history %}
+      <tr data-testid="portfolio-history-row-{{ p.id }}">
+        <td>{{ p.confirmed_at|dt }}</td><td>{% if p.origin.value == "RECOMMEND" %}추천{% else %}직접 입력{% endif %}</td>
+        <td class="num">{{ p.lines|length }}</td><td class="num">{{ p.cash_weight_pct|pct100 }}</td>
+        <td>{% if portfolio and p.id == portfolio.id %}보는 중{% else %}<a href="/portfolio/{{ p.id }}">보기</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

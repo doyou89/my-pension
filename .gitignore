@@ -1,0 +1,19 @@
+# 실행 데이터 (DB · 백업 · 로그) — 버전 관리 제외 (CNFR-SEC-02)
+data/
+# 비밀 정보 (API 키 등)
+.env
+# 가상 환경 · 캐시
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# 화면 탐색 도구 출력 (계좌 화면 원본)
+.lab/screen-explorer/out/
+.lab/screen-explorer/profile/
+# 빌드 산출물 (uv build)
+dist/
+# 화면 탐색 도구의 가림 단어 (이름 등 개인 정보)
+.lab/screen-explorer/mask.txt

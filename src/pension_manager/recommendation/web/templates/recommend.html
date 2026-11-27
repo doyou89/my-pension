@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "macros.html" import violation_list %}
+{% from "u3_macros.html" import catalog_banner %}
+{% block title %}포트폴리오 추천{% endblock %}
+{% block content %}
+<h1>포트폴리오 추천</h1>
+
+<section class="card" data-testid="llm-status">
+  <p data-testid="llm-status-text">
+    {% if status.key_set %}<span class="icon" aria-hidden="true">✔</span>{% else %}<span class="icon" aria-hidden="true">⚠</span>{% endif %}
+    {{ status.text }} — {{ status.provider_label }} · {{ status.model }}
+  </p>
+  {% if not status.key_set %}<p class="muted" data-testid="llm-key-hint">{{ status.hint }}</p>{% endif %}
+</section>
+
+{{ catalog_banner(catalog, catalog_estimate, catalog_empty_text, estimate_text) }}
+
+{% if running %}
+<section data-testid="recommend-running">
+  <h2>추천 진행 중</h2>
+  {% with job = running %}{% include "job_status.html" %}{% endwith %}
+</section>
+{% else %}
+<section>
+  <h2>추천 조건</h2>
+  {{ violation_list(violations, "recommend-violations") }}
+  <form method="post" action="/recommend" class="form-grid" data-testid="recommend-form">
+    <label>목표 위험자산 비중 (%)
+      <input type="number" name="target_risk_pct" min="0" max="70" step="0.01" required
+             value="{{ form.target_risk_pct }}" data-testid="recommend-target-risk-input"
+             {% if field_errors.target_risk_pct %}aria-invalid="true"{% endif %}>
+      {% if field_errors.target_risk_pct %}<span class="field-error">{{ field_errors.target_risk_pct }}</span>{% endif %}
+    </label>
+    <label>투자 성향
+      <select name="profile" data-testid="recommend-profile-select">
+        {% for p in profiles %}<option value="{{ p.value }}" {% if form.profile == p.value %}selected{% endif %}>{{ profile_labels[p] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>종목 수 최소
+      <input type="number" name="min_count" min="1" max="15" value="{{ form.min_count }}" data-testid="recommend-min-count-input">
+    </label>
+    <label>종목 수 최대
+      <input type="number" name="max_count" min="1" max="15" value="{{ form.max_count }}" data-testid="recommend-max-count-input">
+      {% if field_errors.count %}<span class="field-error">{{ field_errors.count }}</span>{% endif %}
+    </label>
+    <label class="wide">선호 조건 (200자)
+      <input type="text" name="preferences" maxlength="200" value="{{ form.preferences or '' }}" data-testid="recommend-preferences-input">
+      {% if field_errors.preferences %}<span class="field-error">{{ field_errors.preferences }}</span>{% endif %}
+    </label>
+    <label class="wide">제외 조건 (200자)
+      <input type="text" name="exclusions" maxlength="200" value="{{ form.exclusions or '' }}" data-testid="recommend-exclusions-input">
+      {% if field_errors.exclusions %}<span class="field-error">{{ field_errors.exclusions }}</span>{% endif %}
+    </label>
+    <label class="wide">요청문 (1,000자)
+      <textarea name="free_text" rows="4" maxlength="1000" data-testid="recommend-free-text-input">{{ form.free_text or '' }}</textarea>
+      {% if field_errors.free_text %}<span class="field-error">{{ field_errors.free_text }}</span>{% endif %}
+    </label>
+    <p class="wide notice" data-testid="recommend-external-notice">
+      <span class="icon" aria-hidden="true">ⓘ</span> {{ status.external_notice }}
+      <span class="help"><button type="button" class="help-btn" aria-describedby="tip-external" aria-label="도움말">?</button>
+      <span role="tooltip" id="tip-external" class="help-tip">{{ u3_help_texts["EXTERNAL_SEND"] }}</span></span>
+    </p>
+    <div class="wide actions">
+      <button type="submit" data-testid="recommend-submit-button" {% if not can_submit %}disabled aria-disabled="true"{% endif %}>추천 요청</button>
+      <a class="button button-secondary" href="/portfolio/edit?manual=1" data-testid="recommend-manual-entry-button">직접 입력</a>
+    </div>
+    {% if status.cost_range %}<p class="wide muted" data-testid="recommend-cost-range">{{ status.cost_range }} (Claude 사용량 요금)</p>{% endif %}
+    <p class="wide muted">추천 1회는 최대 3번 시도하며 3분 안에 끝납니다. {{ disclaimer }}.</p>
+  </form>
+</section>
+{% endif %}
+
+<section>
+  <h2>현재 확정 포트폴리오</h2>
+  {% if current %}
+  <p data-testid="recommend-current-target">{{ current.confirmed_at|dt }} 확정 · 종목 {{ current.lines|length }}개 · 현금 {{ current.cash_weight_pct|pct100 }}
+    — <a href="/portfolio">보기</a></p>
+  {% else %}
+  <p class="muted">확정한 목표 포트폴리오가 없습니다.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>최근 추천 기록</h2>
+  {% if records %}
+  <table>
+    <thead><tr><th scope="col">요청 시각</th><th scope="col">결과</th><th scope="col">목표 위험</th><th scope="col">제공자</th><th scope="col"></th></tr></thead>
+    <tbody>
+      {% for r in records %}
+      <tr data-testid="recommend-history-row-{{ r.id }}">
+        <td>{{ r.requested_at|dt }}</td>
+        <td>{% if r.status.value == "PASSED" %}통과{% elif r.status.value == "VIOLATIONS" %}위반 남음{% elif r.status.value == "CANCELLED" %}취소{% else %}실패{% endif %}</td>
+        <td class="num">{{ r.request.target_risk_pct|pct100 }}</td>
+        <td>{{ r.provider }} · {{ r.model }}</td>
+        <td><a href="/recommend/{{ r.id }}">보기</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">아직 추천 기록이 없습니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

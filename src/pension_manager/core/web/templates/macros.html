@@ -1,0 +1,31 @@
+{# 공통 부품 (frontend-components.md 2절) #}
+
+{% set HELP_TEXTS = {
+  "RISK_SAFE": "DC 계좌는 위험자산을 적립금의 70% 까지 보유할 수 있습니다. 채권형 등 안전자산으로 인정되는 ETF 는 직접 '안전' 으로 바꿔 주세요.",
+  "RISK_RATIO": "위험자산 비중 = 위험 종목 평가금액 합계 ÷ 총 적립금 (평가금액 합계 + 현금)",
+  "EVAL_OVERRIDE": "채권 · 예금은 삼성증권 '계좌잔고 > 퇴직연금' 화면의 평가금액 · 매입원금을 원화 그대로 넣으세요. 채권 현재가 (액면 10,000원당) 만 알면 평가금액 = 수량 × 현재가 ÷ 10,000 으로 계산합니다. 예금은 평가금액이 꼭 필요합니다. ETF · 주식은 평가금액 · 매입금액을 넣을 수 없습니다 (수량 × 현재가).",
+  "CASH_EQUIV": "현금성자산 (RP · MMW 등) 은 종목으로 넣지 말고 예수금에 더해 주세요.",
+} %}
+
+{% macro help(topic, testid) -%}
+<span class="help">
+  <button type="button" class="help-btn" aria-describedby="tip-{{ testid }}" aria-label="도움말"
+          data-testid="{{ testid }}-help-button">?</button>
+  <span role="tooltip" id="tip-{{ testid }}" class="help-tip" data-testid="{{ testid }}-help-text">{{ HELP_TEXTS[topic] }}</span>
+</span>
+{%- endmacro %}
+
+{% macro violation_list(violations, testid="violations") -%}
+{% if violations %}
+<div class="alert alert-error" role="alert" data-testid="{{ testid }}-list">
+  <p><span class="icon" aria-hidden="true">⚠</span> 다음 항목을 고쳐 주세요 ({{ violations|length }}건)</p>
+  <ul>
+    {% for v in violations %}<li data-rule="{{ v.rule }}">{{ v.message }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro source_badge(source) -%}
+<span class="badge" data-testid="snapshot-source-badge">{{ source|source }}</span>
+{%- endmacro %}

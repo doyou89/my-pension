@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "macros.html" import help, source_badge %}
+{% block title %}현황{% endblock %}
+{% block content %}
+<h1>현황</h1>
+
+{% if collect_notice %}
+<p class="notice" role="status" data-testid="collect-success-notice">삼성증권에서 잔고를 수집했습니다 (종목 {{ collect_notice.holdings }}개, 예수금 {{ collect_notice.cash|won }}). <span class="muted">{{ collect_close_hint }}</span></p>
+{% endif %}
+
+{% if view is none %}
+<section class="empty" data-testid="holdings-empty-state">
+  <p>아직 잔고가 없습니다.</p>
+  <div class="actions">
+    {% if collect_enabled %}<button type="button" class="button" hx-post="/collect" hx-target="#job-panel" hx-swap="innerHTML" data-testid="collect-start-button">잔고 수집</button>{% endif %}
+    <a class="button" href="/snapshot/manual" data-testid="holdings-empty-manual-link">직접 입력</a>
+    <a class="button" href="/snapshot/csv" data-testid="holdings-empty-csv-link">CSV 업로드</a>
+  </div>
+</section>
+{% else %}
+<section class="snapshot-header" data-testid="snapshot-header">
+  <p>기준 시각 <strong data-testid="snapshot-taken-at">{{ view.snapshot.taken_at|dt }}</strong> · 출처 {{ source_badge(view.snapshot.source) }}
+    {% if collect_enabled %}<button type="button" class="button small" hx-post="/collect" hx-target="#job-panel" hx-swap="innerHTML" data-testid="collect-start-button">잔고 수집</button>{% endif %}</p>
+  {% if history|length > 1 %}
+  <details data-testid="snapshot-history">
+    <summary>이전 스냅샷 ({{ history|length - 1 }}개)</summary>
+    <table>
+      <thead><tr><th scope="col">시각</th><th scope="col">출처</th><th scope="col" class="num">총 적립금</th></tr></thead>
+      <tbody>
+        {% for s in history[1:] %}
+        <tr><td>{{ s.taken_at|dt }}</td><td>{{ s.source|source }}</td><td class="num">{{ s.total|won }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+
+<section aria-labelledby="risk-title" class="card {% if view.risk.exceeded %}card-warn{% endif %}" data-testid="risk-summary-card">
+  <h2 id="risk-title">위험자산 비중 {{ help("RISK_RATIO", "risk-ratio") }}</h2>
+  <p class="big"><span data-testid="risk-ratio-value">{{ view.risk.risk_ratio|pct }}</span> <span class="muted">/ 한도 70%</span></p>
+  <p>위험자산 {{ view.risk.risk_amount|won }} · 총 적립금 <span data-testid="total-value">{{ view.total|won }}</span></p>
+  {% if view.risk.exceeded %}
+  <p class="warn" role="alert" data-testid="risk-exceeded-warning"><span class="icon" aria-hidden="true">⚠</span> 위험자산 한도 초과 ({{ view.risk.excess_ratio|pp|replace("+", "") }})</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="holdings-title">
+  <h2 id="holdings-title">종목별 현황</h2>
+  <div class="table-wrap">
+  <table data-testid="holdings-table">
+    <thead>
+      <tr>
+        <th scope="col">종목명</th><th scope="col">종목코드</th><th scope="col">종류</th>
+        <th scope="col" class="num">수량</th><th scope="col" class="num">평균 매입가</th><th scope="col" class="num">현재가</th>
+        <th scope="col" class="num">평가금액</th><th scope="col" class="num">평가손익</th><th scope="col" class="num">수익률</th>
+        <th scope="col" class="num">비중</th><th scope="col">자산군</th><th scope="col">위험/안전</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in view.rows %}
+      <tr data-testid="holdings-row-{{ r.holding.code }}">
+        <th scope="row">{{ r.holding.name }}</th>
+        <td>{{ r.holding.code }}</td>
+        <td>{{ r.holding.kind|kind }}</td>
+        <td class="num">{{ r.holding.quantity|number }}</td>
+        <td class="num">{{ r.holding.avg_price|number }}</td>
+        <td class="num">{{ r.holding.price|number }}</td>
+        <td class="num" data-testid="holdings-eval-{{ r.holding.code }}">{{ r.eval_amount|won }}</td>
+        <td class="num" data-testid="holdings-pnl-{{ r.holding.code }}">{{ r.pnl|won }}</td>
+        <td class="num" data-testid="holdings-return-{{ r.holding.code }}">{{ r.return_ratio|pct }}</td>
+        <td class="num" data-testid="holdings-weight-{{ r.holding.code }}">{{ r.weight_ratio|pct }}</td>
+        <td>{{ r.classification.asset_class.name }}</td>
+        <td>{{ r.classification.risk|risk }}{% if r.classification.is_default %} <span class="muted">(기본값)</span>{% endif %}
+          <a href="/classifications" class="small" data-testid="holdings-classify-{{ r.holding.code }}-link">분류 변경</a></td>
+      </tr>
+      {% endfor %}
+      <tr data-testid="holdings-row-cash">
+        <th scope="row">현금 (예수금)</th><td></td><td></td><td></td><td></td><td></td>
+        <td class="num" data-testid="holdings-eval-cash">{{ view.cash|won }}</td><td></td><td></td>
+        <td class="num" data-testid="holdings-weight-cash">{{ view.cash_ratio|pct }}</td><td>현금</td><td>안전</td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr><th scope="row" colspan="6">총 적립금</th><td class="num">{{ view.total|won }}</td><td colspan="5"></td></tr>
+    </tfoot>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="classes-title">
+  <h2 id="classes-title">자산군별 비중</h2>
+  <table data-testid="asset-class-table">
+    <thead><tr><th scope="col">자산군</th><th scope="col" class="num">평가금액</th><th scope="col" class="num">비중</th></tr></thead>
+    <tbody>
+      {% for c in view.asset_class_rows %}
+      <tr data-testid="asset-class-row-{{ loop.index }}"><th scope="row">{{ c.asset_class.name }}</th>
+        <td class="num">{{ c.eval_amount|won }}</td><td class="num" data-testid="asset-class-weight-{{ c.asset_class.name }}">{{ c.weight_ratio|pct }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+<ul class="search-results" data-testid="instrument-search-results">
+  {% for i in results %}
+  <li><button type="button" class="button-secondary small" data-add-code="{{ i.code }}"
+              hx-get="/portfolio/draft/row?code={{ i.code|urlencode }}" hx-target="#draft-rows" hx-swap="beforeend"
+              data-testid="instrument-search-result-{{ i.code }}">추가</button>
+    {{ i.name }} <span class="muted">{{ i.code }} · {{ i.type.label }}</span></li>
+  {% else %}
+  {% if q %}<li class="muted">매수 가능 종목 중 "{{ q }}" 와 맞는 종목이 없습니다</li>{% endif %}
+  {% endfor %}
+</ul>

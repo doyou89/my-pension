@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}오류{% endblock %}
+{% block content %}
+<h1>오류</h1>
+<p class="alert alert-error" role="alert" data-testid="error-message"><span class="icon" aria-hidden="true">⚠</span> {{ message }} ({{ at|dt }})</p>
+<p><a href="/">현황으로 돌아가기</a></p>
+{% endblock %}

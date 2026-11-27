@@ -1,0 +1,101 @@
+{% macro help_tip(topic, testid) -%}
+<span class="help no-print"><button type="button" class="help-btn" aria-describedby="tip-{{ testid }}" aria-label="도움말"
+  data-testid="{{ testid }}-help-button">?</button><span role="tooltip" id="tip-{{ testid }}" class="help-tip">{{ plan_help[topic] }}</span></span>
+{%- endmacro %}
+{% macro price_cell(ln) -%}
+{% if ln.needs_price %}
+<input type="text" inputmode="numeric" name="price.{{ ln.code }}" class="num-input no-print" aria-label="{{ ln.name }} 가격 (원)"
+       value="{{ view.price_inputs.get(ln.code, ln.price|int if ln.price is not none else '') }}" data-testid="plan-price-{{ ln.code }}-input">
+<span class="print-only">{{ ln.price|price }}</span>
+<span class="muted small">{% if ln.price_source and ln.price_source.value == "MANUAL" %}직접 입력{% elif ln.price_date %}종목 목록 종가 (기준일 {{ ln.price_date.isoformat() }}){% endif %}</span>
+{% if view.price_errors.get(ln.code) %}<span class="field-error">{{ view.price_errors[ln.code] }}</span>{% endif %}
+{% else %}{{ ln.price|price }}{% endif %}
+{%- endmacro %}
+{% macro notes(ln) -%}
+{% for n in ln.notes %}<span class="warn" data-testid="plan-note-{{ ln.code }}"><span class="icon" aria-hidden="true">⚠</span> {{ n }}</span><br>{% endfor %}
+{%- endmacro %}
+{% macro step_table(n, title, lines, qty_attr, amount_attr) -%}
+<section data-testid="plan-step-{{ n }}">
+  <h2>{{ title }}{% if n == 3 %} {{ help_tip("SETTLEMENT", "plan-settlement") }}{% endif %}</h2>
+  {% if lines %}
+  <table>
+    <thead><tr><th scope="col">종목명</th><th scope="col">종목코드</th><th scope="col">구분</th><th scope="col" class="num">수량</th>
+      <th scope="col" class="num">가격</th><th scope="col" class="num">예상 금액</th><th scope="col">메모</th></tr></thead>
+    <tbody>
+      {% for ln in lines %}
+      <tr data-testid="plan-row-{{ n }}-{{ ln.code }}">
+        <td>{{ ln.name }}</td><td>{{ ln.code }}</td><td>{% if n == 1 %}매도{% else %}매수{% endif %}</td>
+        <td class="num" data-testid="plan-qty-{{ n }}-{{ ln.code }}">{{ ln[qty_attr]|qty(ln.unit) }}</td>
+        <td class="num">{{ price_cell(ln) if n != 3 else ln.price|price }}</td>
+        <td class="num" data-testid="plan-amount-{{ n }}-{{ ln.code }}">{{ ln[amount_attr]|won }}</td>
+        <td class="small">{{ notes(ln) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">없음</p>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+<div id="plan-table" data-testid="plan-table">
+{% if unavailable %}
+<p class="warn" data-testid="plan-unavailable-text"><span class="icon" aria-hidden="true">⚠</span> {{ result.message }}</p>
+{% else %}
+<form id="plan-prices" hx-get="/plan/table" hx-trigger="change" hx-target="#plan-table" hx-swap="outerHTML" onsubmit="return false">
+{{ step_table(1, "① 매도", result.step(1), "quantity", "amount") }}
+{{ step_table(2, "② 지금 매수 가능 (현재 현금)", result.step(2), "now_qty", "now_amount") }}
+{{ step_table(3, "③ 매도 대금 결제 (T+2 영업일) 후 매수", result.step(3), "later_qty", "later_amount") }}
+
+<section data-testid="plan-others">
+  <h2>유지 · 매매 불가 · 계산 못 함 {{ help_tip("ROUNDING", "plan-rounding") }}</h2>
+  {% set others = result.others %}
+  {% if others %}
+  <table>
+    <thead><tr><th scope="col">종목명</th><th scope="col">종목코드</th><th scope="col">구분</th><th scope="col" class="num">평가금액</th><th scope="col" class="num">가격</th><th scope="col">메모</th></tr></thead>
+    <tbody>
+      {% for ln in others %}
+      {% set kind = {"HOLD": "hold", "LOCKED": "locked", "SKIP": "skip"}[ln.action.value] %}
+      <tr data-testid="plan-{{ kind }}-row-{{ ln.code }}">
+        <td>{{ ln.name }}</td><td>{{ ln.code }}</td>
+        <td>{% if ln.action.value == "HOLD" %}유지{% elif ln.action.value == "LOCKED" %}매매 불가 · 유지{% else %}계산 못 함{% endif %}</td>
+        <td class="num">{{ ln.current_value|won }}</td>
+        <td class="num">{% if ln.action.value != "LOCKED" %}{{ price_cell(ln) }}{% else %}-{% endif %}</td>
+        <td class="small">{% if ln.action.value != "LOCKED" %}{{ notes(ln) }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">없음</p>
+  {% endif %}
+</section>
+</form>
+
+<section data-testid="plan-summary">
+  <h2>계획 후 예상</h2>
+  {% for w in result.warnings if w.code.value not in ("STALE_SNAPSHOT", "SNAPSHOT_BEFORE_TARGET") %}
+  <p class="warn" data-testid="plan-warning-{{ w.code.value }}"><span class="icon" aria-hidden="true">⚠</span> {{ w.message }}</p>
+  {% endfor %}
+  <table>
+    <thead><tr><th scope="col">종목</th><th scope="col" class="num">현재 금액</th><th scope="col" class="num">목표 비중</th>
+      <th scope="col" class="num">계획 후 금액</th><th scope="col" class="num">계획 후 비중</th></tr></thead>
+    <tbody>
+      {% for ln in result.lines if ln.action.value != "LOCKED" %}
+      <tr><td>{{ ln.name }}</td><td class="num">{{ ln.current_value|won }}</td><td class="num">{{ (ln.target_weight / 100)|pct }}</td>
+        <td class="num">{{ ln.post_value|round(0)|int|won }}</td>
+        <td class="num" data-testid="plan-post-weight-{{ ln.code }}">{{ ln.post_ratio|pct }}</td></tr>
+      {% endfor %}
+      <tr><td>현금</td><td class="num">{{ result.cash_now|won }}</td><td class="num">{{ (result.cash_target_weight / 100)|pct }}</td>
+        <td class="num" data-testid="plan-cash-after">{{ result.cash_after|won }}</td><td class="num">{{ result.cash_post_ratio|pct }}</td></tr>
+    </tbody>
+  </table>
+  <p>위험자산 (운용 부분 기준) <strong data-testid="plan-risk-operating">{{ result.risk_post_operating|pct }}</strong>
+    · 계좌 전체 (정기예금 포함, 판정 기준) <strong data-testid="plan-risk-account">{{ result.risk_post_account|pct }}</strong> · 한도 70%
+    {{ help_tip("LIMIT_BASIS", "plan-limit") }}</p>
+  {% if result.deposit_total %}<p class="muted" data-testid="plan-deposit-total">정기예금 {{ result.deposit_total|won }} 제외 기준 (매매 불가 · 유지)</p>{% endif %}
+  <p class="muted">매도 대금 {{ result.sell_total|won }} · 매수 총액 {{ result.buy_total|won }} · 운용 기준 {{ result.operating_base|won }}</p>
+</section>
+{% endif %}
+</div>
